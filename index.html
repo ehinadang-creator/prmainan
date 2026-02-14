@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic Tac Toe Online - Multiplayer P2P</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            position: relative;
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 0.9em;
+        }
+
+        /* Menu Utama */
+        .menu {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .menu button {
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: bold;
+        }
+
+        .menu button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        /* Form Input */
+        .input-section {
+            display: none;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: bold;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            width: 100%;
+            padding: 12px;
+            background: #6c757d;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        /* Game Board */
+        .game-section {
+            display: none;
+        }
+
+        .game-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .game-info p {
+            margin: 8px 0;
+            color: #333;
+            font-size: 0.95em;
+        }
+
+        .room-code {
+            font-weight: bold;
+            color: #667eea;
+            font-size: 1.1em;
+        }
+
+        .connection-status {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 5px;
+            font-size: 0.85em;
+            font-weight: bold;
+        }
+
+        .status-connected {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-waiting {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-disconnected {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status {
+            text-align: center;
+            font-size: 1.3em;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #667eea;
+            min-height: 30px;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .cell {
+            aspect-ratio: 1;
+            background: #f8f9fa;
+            border: 3px solid #ddd;
+            border-radius: 10px;
+            font-size: 3em;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .cell:hover:not(.filled) {
+            background: #e9ecef;
+            transform: scale(1.05);
+        }
+
+        .cell.filled {
+            cursor: not-allowed;
+        }
+
+        .cell.X {
+            color: #667eea;
+        }
+
+        .cell.O {
+            color: #764ba2;
+        }
+
+        .cell.winning {
+            background: #d4edda;
+            animation: pulse 0.5s ease-in-out;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .game-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .game-controls button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s;
+        }
+
+        .btn-restart {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-restart:hover {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+
+        .btn-leave {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-leave:hover {
+            background: #c82333;
+            transform: translateY(-2px);
+        }
+
+        /* Waiting Screen */
+        .waiting {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .waiting h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .share-code {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .share-code p {
+            margin-bottom: 10px;
+            color: #856404;
+        }
+
+        .code-display {
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #667eea;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+        }
+
+        .btn-copy {
+            padding: 8px 16px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+
+        .btn-copy:hover {
+            background: #5568d3;
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #333;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            z-index: 1000;
+            animation: slideIn 0.3s ease-out;
+            max-width: 300px;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .toast.success {
+            background: #28a745;
+        }
+
+        .toast.error {
+            background: #dc3545;
+        }
+
+        .toast.info {
+            background: #17a2b8;
+        }
+
+        /* Utility Classes */
+        .hidden {
+            display: none !important;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .mt-20 {
+            margin-top: 20px;
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+
+            .cell {
+                font-size: 2em;
+            }
+        }
+
+        /* Loading overlay */
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.95);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            border-radius: 20px;
+            z-index: 100;
+        }
+
+        .loading-overlay.active {
+            display: flex;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="loading-overlay" id="loadingOverlay">
+            <div class="spinner"></div>
+        </div>
+
+        <h1>🎮 Tic Tac Toe Online</h1>
+        <p class="subtitle">Multiplayer Peer-to-Peer</p>
+
+        <!-- Menu Utama -->
+        <div id="mainMenu" class="menu">
+            <button onclick="showCreateRoom()">Buat Room Baru</button>
+            <button onclick="showJoinRoom()">Gabung ke Room</button>
+        </div>
+
+        <!-- Form Buat Room -->
+        <div id="createRoomSection" class="input-section">
+            <div class="input-group">
+                <label for="playerName1">Nama Pemain:</label>
+                <input type="text" id="playerName1" placeholder="Masukkan nama Anda" maxlength="15">
+            </div>
+            <button class="btn-primary" onclick="createRoom()" id="createRoomBtn">Buat Room</button>
+            <button class="btn-secondary" onclick="backToMenu()">Kembali</button>
+        </div>
+
+        <!-- Form Join Room -->
+        <div id="joinRoomSection" class="input-section">
+            <div class="input-group">
+                <label for="playerName2">Nama Pemain:</label>
+                <input type="text" id="playerName2" placeholder="Masukkan nama Anda" maxlength="15">
+            </div>
+            <div class="input-group">
+                <label for="roomCode">Kode Room:</label>
+                <input type="text" id="roomCode" placeholder="Masukkan kode room" maxlength="20" style="text-transform: uppercase;">
+            </div>
+            <button class="btn-primary" onclick="joinRoom()" id="joinRoomBtn">Gabung</button>
+            <button class="btn-secondary" onclick="backToMenu()">Kembali</button>
+        </div>
+
+        <!-- Waiting Screen -->
+        <div id="waitingSection" class="input-section">
+            <div class="waiting">
+                <h3>Menunggu Pemain Kedua...</h3>
+                <div class="spinner"></div>
+                <div class="share-code">
+                    <p>Bagikan kode ini ke teman Anda:</p>
+                    <div class="code-display" id="displayRoomCode"></div>
+                    <button class="btn-copy" onclick="copyRoomCode()">📋 Salin Kode</button>
+                </div>
+                <button class="btn-secondary mt-20" onclick="cancelWaiting()">Batalkan</button>
+            </div>
+        </div>
+
+        <!-- Game Board -->
+        <div id="gameSection" class="game-section">
+            <div class="game-info">
+                <p>Room: <span class="room-code" id="currentRoomCode"></span></p>
+                <p>Anda: <span id="yourName" style="font-weight: bold;"></span> (<span id="yourSymbol" style="font-weight: bold;"></span>)</p>
+                <p>Lawan: <span id="opponentName" style="font-weight: bold;"></span> (<span id="opponentSymbol" style="font-weight: bold;"></span>)</p>
+                <p>Status: <span class="connection-status" id="connectionStatus">Tersambung</span></p>
+            </div>
+
+            <div class="status" id="gameStatus">Menunggu...</div>
+
+            <div class="board" id="gameBoard">
+                <div class="cell" data-index="0" onclick="makeMove(0)"></div>
+                <div class="cell" data-index="1" onclick="makeMove(1)"></div>
+                <div class="cell" data-index="2" onclick="makeMove(2)"></div>
+                <div class="cell" data-index="3" onclick="makeMove(3)"></div>
+                <div class="cell" data-index="4" onclick="makeMove(4)"></div>
+                <div class="cell" data-index="5" onclick="makeMove(5)"></div>
+                <div class="cell" data-index="6" onclick="makeMove(6)"></div>
+                <div class="cell" data-index="7" onclick="makeMove(7)"></div>
+                <div class="cell" data-index="8" onclick="makeMove(8)"></div>
+            </div>
+
+            <div class="game-controls">
+                <button class="btn-restart" onclick="requestRestart()">Main Lagi</button>
+                <button class="btn-leave" onclick="leaveGame()">Keluar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PeerJS Library -->
+    <script src="https://unpkg.com/peerjs@1.5.1/dist/peerjs.min.js"></script>
+
+    <script>
+        // Global variables
+        let peer = null;
+        let connection = null;
+        let myPeerId = null;
+        let playerName = '';
+        let opponentName = '';
+        let playerSymbol = null;
+        let isMyTurn = false;
+        let gameActive = false;
+        let board = ['', '', '', '', '', '', '', '', ''];
+        let currentTurn = 'X';
+        let isHost = false;
+        let gameEnded = false;
+
+        // Initialize PeerJS
+        function initializePeer() {
+            return new Promise((resolve, reject) => {
+                // Create peer with custom configuration
+                peer = new Peer({
+                    config: {
+                        iceServers: [
+                            { urls: 'stun:stun.l.google.com:19302' },
+                            { urls: 'stun:stun1.l.google.com:19302' },
+                        ]
+                    }
+                });
+
+                peer.on('open', (id) => {
+                    myPeerId = id;
+                    console.log('My peer ID:', id);
+                    resolve(id);
+                });
+
+                peer.on('error', (err) => {
+                    console.error('PeerJS Error:', err);
+                    if (err.type === 'unavailable-id') {
+                        showToast('Kode room sudah digunakan. Coba lagi.', 'error');
+                    } else {
+                        showToast('Error koneksi: ' + err.message, 'error');
+                    }
+                    reject(err);
+                });
+
+                peer.on('connection', (conn) => {
+                    console.log('Incoming connection from:', conn.peer);
+                    setupConnection(conn);
+                });
+
+                peer.on('disconnected', () => {
+                    console.log('Peer disconnected');
+                    updateConnectionStatus('disconnected');
+                });
+            });
+        }
+
+        // Setup connection handlers
+        function setupConnection(conn) {
+            connection = conn;
+
+            conn.on('open', () => {
+                console.log('Connection established');
+                updateConnectionStatus('connected');
+                
+                // Host sends welcome message with player info
+                if (isHost) {
+                    sendMessage({
+                        type: 'welcome',
+                        playerName: playerName,
+                        board: board,
+                        currentTurn: currentTurn
+                    });
+                }
+            });
+
+            conn.on('data', (data) => {
+                handleMessage(data);
+            });
+
+            conn.on('close', () => {
+                console.log('Connection closed');
+                updateConnectionStatus('disconnected');
+                if (gameActive && !gameEnded) {
+                    showToast('Lawan terputus dari permainan', 'error');
+                    setTimeout(() => {
+                        leaveGame();
+                    }, 2000);
+                }
+            });
+
+            conn.on('error', (err) => {
+                console.error('Connection error:', err);
+                showToast('Error koneksi dengan lawan', 'error');
+            });
+        }
+
+        // Send message to opponent
+        function sendMessage(data) {
+            if (connection && connection.open) {
+                connection.send(data);
+            }
+        }
+
+        // Handle incoming messages
+        function handleMessage(data) {
+            console.log('Received message:', data);
+
+            switch (data.type) {
+                case 'welcome':
+                    opponentName = data.playerName;
+                    board = data.board;
+                    currentTurn = data.currentTurn;
+                    
+                    // Send join confirmation
+                    sendMessage({
+                        type: 'join',
+                        playerName: playerName
+                    });
+                    
+                    startGame();
+                    break;
+
+                case 'join':
+                    opponentName = data.playerName;
+                    document.getElementById('waitingSection').style.display = 'none';
+                    startGame();
+                    break;
+
+                case 'move':
+                    board[data.index] = data.symbol;
+                    currentTurn = data.nextTurn;
+                    updateBoard();
+                    checkGameEnd();
+                    break;
+
+                case 'restart_request':
+                    if (confirm(`${opponentName} ingin main lagi. Setuju?`)) {
+                        sendMessage({ type: 'restart_accept' });
+                        restartGame();
+                    } else {
+                        sendMessage({ type: 'restart_decline' });
+                    }
+                    break;
+
+                case 'restart_accept':
+                    showToast('Lawan menerima permintaan main lagi', 'success');
+                    restartGame();
+                    break;
+
+                case 'restart_decline':
+                    showToast('Lawan menolak permintaan main lagi', 'info');
+                    break;
+
+                case 'chat':
+                    showToast(`${opponentName}: ${data.message}`, 'info');
+                    break;
+            }
+        }
+
+        // UI Functions
+        function showCreateRoom() {
+            document.getElementById('mainMenu').style.display = 'none';
+            document.getElementById('createRoomSection').style.display = 'block';
+            document.getElementById('playerName1').focus();
+        }
+
+        function showJoinRoom() {
+            document.getElementById('mainMenu').style.display = 'none';
+            document.getElementById('joinRoomSection').style.display = 'block';
+            document.getElementById('playerName2').focus();
+        }
+
+        function backToMenu() {
+            document.getElementById('createRoomSection').style.display = 'none';
+            document.getElementById('joinRoomSection').style.display = 'none';
+            document.getElementById('mainMenu').style.display = 'flex';
+        }
+
+        // Create room
+        async function createRoom() {
+            const nameInput = document.getElementById('playerName1').value.trim();
+            
+            if (!nameInput) {
+                showToast('Silakan masukkan nama Anda!', 'error');
+                return;
+            }
+
+            playerName = nameInput;
+            isHost = true;
+            playerSymbol = 'X';
+            
+            document.getElementById('createRoomBtn').disabled = true;
+            document.getElementById('loadingOverlay').classList.add('active');
+
+            try {
+                await initializePeer();
+                
+                document.getElementById('createRoomSection').style.display = 'none';
+                document.getElementById('waitingSection').style.display = 'block';
+                document.getElementById('displayRoomCode').textContent = myPeerId;
+                document.getElementById('loadingOverlay').classList.remove('active');
+                
+                showToast('Room berhasil dibuat!', 'success');
+            } catch (error) {
+                console.error('Error creating room:', error);
+                showToast('Gagal membuat room. Silakan coba lagi.', 'error');
+                document.getElementById('createRoomBtn').disabled = false;
+                document.getElementById('loadingOverlay').classList.remove('active');
+                backToMenu();
+            }
+        }
+
+        // Join room
+        async function joinRoom() {
+            const nameInput = document.getElementById('playerName2').value.trim();
+            const codeInput = document.getElementById('roomCode').value.trim();
+
+            if (!nameInput) {
+                showToast('Silakan masukkan nama Anda!', 'error');
+                return;
+            }
+
+            if (!codeInput) {
+                showToast('Silakan masukkan kode room!', 'error');
+                return;
+            }
+
+            playerName = nameInput;
+            isHost = false;
+            playerSymbol = 'O';
+
+            document.getElementById('joinRoomBtn').disabled = true;
+            document.getElementById('loadingOverlay').classList.add('active');
+
+            try {
+                await initializePeer();
+                
+                // Connect to host
+                const conn = peer.connect(codeInput, {
+                    reliable: true
+                });
+
+                setupConnection(conn);
+
+                // Wait for connection to open
+                await new Promise((resolve, reject) => {
+                    const timeout = setTimeout(() => {
+                        reject(new Error('Connection timeout'));
+                    }, 10000);
+
+                    conn.on('open', () => {
+                        clearTimeout(timeout);
+                        resolve();
+                    });
+
+                    conn.on('error', (err) => {
+                        clearTimeout(timeout);
+                        reject(err);
+                    });
+                });
+
+                document.getElementById('joinRoomSection').style.display = 'none';
+                document.getElementById('loadingOverlay').classList.remove('active');
+                showToast('Berhasil bergabung!', 'success');
+
+            } catch (error) {
+                console.error('Error joining room:', error);
+                showToast('Gagal bergabung. Periksa kode room!', 'error');
+                document.getElementById('joinRoomBtn').disabled = false;
+                document.getElementById('loadingOverlay').classList.remove('active');
+                
+                if (peer) {
+                    peer.destroy();
+                    peer = null;
+                }
+            }
+        }
+
+        // Start game
+        function startGame() {
+            gameActive = true;
+            gameEnded = false;
+            
+            document.getElementById('gameSection').style.display = 'block';
+            document.getElementById('currentRoomCode').textContent = isHost ? myPeerId : connection.peer;
+            document.getElementById('yourName').textContent = playerName;
+            document.getElementById('yourSymbol').textContent = playerSymbol;
+            document.getElementById('yourSymbol').style.color = playerSymbol === 'X' ? '#667eea' : '#764ba2';
+            document.getElementById('opponentName').textContent = opponentName;
+            document.getElementById('opponentSymbol').textContent = playerSymbol === 'X' ? 'O' : 'X';
+            document.getElementById('opponentSymbol').style.color = playerSymbol === 'X' ? '#764ba2' : '#667eea';
+
+            updateBoard();
+            updateTurnStatus();
+        }
+
+        // Update board display
+        function updateBoard() {
+            const cells = document.querySelectorAll('.cell');
+            cells.forEach((cell, index) => {
+                const value = board[index];
+                cell.textContent = value;
+                cell.className = 'cell';
+                if (value) {
+                    cell.classList.add('filled', value);
+                }
+            });
+
+            updateTurnStatus();
+        }
+
+        // Update turn status
+        function updateTurnStatus() {
+            isMyTurn = currentTurn === playerSymbol;
+            const statusElement = document.getElementById('gameStatus');
+            
+            if (isMyTurn) {
+                statusElement.textContent = '✨ Giliran Anda!';
+                statusElement.style.color = '#28a745';
+            } else {
+                statusElement.textContent = '⏳ Giliran Lawan...';
+                statusElement.style.color = '#6c757d';
+            }
+        }
+
+        // Make move
+        function makeMove(index) {
+            if (!isMyTurn || !gameActive || gameEnded) {
+                if (!isMyTurn && gameActive && !gameEnded) {
+                    showToast('Tunggu giliran Anda!', 'info');
+                }
+                return;
+            }
+
+            if (board[index] !== '') {
+                showToast('Kotak sudah terisi!', 'info');
+                return;
+            }
+
+            // Update board
+            board[index] = playerSymbol;
+            currentTurn = playerSymbol === 'X' ? 'O' : 'X';
+
+            // Send move to opponent
+            sendMessage({
+                type: 'move',
+                index: index,
+                symbol: playerSymbol,
+                nextTurn: currentTurn
+            });
+
+            updateBoard();
+            checkGameEnd();
+        }
+
+        // Check for winner
+        function checkWinner() {
+            const lines = [
+                [0, 1, 2], [3, 4, 5], [6, 7, 8], // Rows
+                [0, 3, 6], [1, 4, 7], [2, 5, 8], // Columns
+                [0, 4, 8], [2, 4, 6]              // Diagonals
+            ];
+
+            for (let line of lines) {
+                const [a, b, c] = line;
+                if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+                    return { winner: board[a], line: line };
+                }
+            }
+
+            // Check for draw
+            if (board.every(cell => cell !== '')) {
+                return { winner: 'draw' };
+            }
+
+            return { winner: null };
+        }
+
+        // Check game end
+        function checkGameEnd() {
+            const result = checkWinner();
+
+            if (result.winner) {
+                gameEnded = true;
+                const statusElement = document.getElementById('gameStatus');
+
+                if (result.winner === 'draw') {
+                    statusElement.textContent = '🤝 SERI!';
+                    statusElement.style.color = '#ffc107';
+                } else if (result.winner === playerSymbol) {
+                    statusElement.textContent = '🎉 ANDA MENANG!';
+                    statusElement.style.color = '#28a745';
+                    highlightWinningCells(result.line);
+                } else {
+                    statusElement.textContent = '😢 ANDA KALAH!';
+                    statusElement.style.color = '#dc3545';
+                    highlightWinningCells(result.line);
+                }
+            }
+        }
+
+        // Highlight winning cells
+        function highlightWinningCells(line) {
+            if (line) {
+                line.forEach(index => {
+                    document.querySelector(`[data-index="${index}"]`).classList.add('winning');
+                });
+            }
+        }
+
+        // Request restart
+        function requestRestart() {
+            if (!gameEnded) {
+                if (confirm('Permainan belum selesai. Yakin ingin restart?')) {
+                    sendMessage({ type: 'restart_request' });
+                }
+            } else {
+                sendMessage({ type: 'restart_request' });
+            }
+        }
+
+        // Restart game
+        function restartGame() {
+            board = ['', '', '', '', '', '', '', '', ''];
+            currentTurn = 'X';
+            gameEnded = false;
+            
+            const cells = document.querySelectorAll('.cell');
+            cells.forEach(cell => {
+                cell.textContent = '';
+                cell.className = 'cell';
+            });
+
+            updateTurnStatus();
+            showToast('Permainan dimulai ulang!', 'success');
+        }
+
+        // Cancel waiting
+        function cancelWaiting() {
+            if (peer) {
+                peer.destroy();
+            }
+            resetGame();
+        }
+
+        // Leave game
+        function leaveGame() {
+            if (confirm('Yakin ingin keluar dari permainan?')) {
+                if (connection) {
+                    connection.close();
+                }
+                if (peer) {
+                    peer.destroy();
+                }
+                resetGame();
+            }
+        }
+
+        // Reset game
+        function resetGame() {
+            peer = null;
+            connection = null;
+            myPeerId = null;
+            playerName = '';
+            opponentName = '';
+            playerSymbol = null;
+            isMyTurn = false;
+            gameActive = false;
+            gameEnded = false;
+            board = ['', '', '', '', '', '', '', '', ''];
+            currentTurn = 'X';
+            isHost = false;
+
+            document.getElementById('waitingSection').style.display = 'none';
+            document.getElementById('gameSection').style.display = 'none';
+            document.getElementById('mainMenu').style.display = 'flex';
+            document.getElementById('createRoomBtn').disabled = false;
+            document.getElementById('joinRoomBtn').disabled = false;
+            
+            document.getElementById('playerName1').value = '';
+            document.getElementById('playerName2').value = '';
+            document.getElementById('roomCode').value = '';
+        }
+
+        // Update connection status
+        function updateConnectionStatus(status) {
+            const statusElement = document.getElementById('connectionStatus');
+            statusElement.className = 'connection-status';
+
+            switch (status) {
+                case 'connected':
+                    statusElement.textContent = '🟢 Tersambung';
+                    statusElement.classList.add('status-connected');
+                    break;
+                case 'waiting':
+                    statusElement.textContent = '🟡 Menunggu...';
+                    statusElement.classList.add('status-waiting');
+                    break;
+                case 'disconnected':
+                    statusElement.textContent = '🔴 Terputus';
+                    statusElement.classList.add('status-disconnected');
+                    break;
+            }
+        }
+
+        // Copy room code
+        function copyRoomCode() {
+            const code = document.getElementById('displayRoomCode').textContent;
+            navigator.clipboard.writeText(code).then(() => {
+                showToast('Kode berhasil disalin!', 'success');
+            }).catch(() => {
+                showToast('Gagal menyalin kode', 'error');
+            });
+        }
+
+        // Show toast notification
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+
+        // Handle Enter key
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('playerName1').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') createRoom();
+            });
+
+            document.getElementById('playerName2').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    if (document.getElementById('roomCode').value) {
+                        joinRoom();
+                    } else {
+                        document.getElementById('roomCode').focus();
+                    }
+                }
+            });
+
+            document.getElementById('roomCode').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') joinRoom();
+            });
+        });
+
+        // Clean up on page unload
+        window.addEventListener('beforeunload', () => {
+            if (connection) {
+                connection.close();
+            }
+            if (peer) {
+                peer.destroy();
+            }
+        });
+    </script>
+</body>
+</html>
